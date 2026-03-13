@@ -1,0 +1,44 @@
+services:
+  web:
+    build: .
+    container_name: scannerapp_web
+    command: sh -c "python manage.py migrate && python manage.py runserver 0.0.0.0:8000"
+    volumes:
+      - .:/app
+    ports:
+      - "8000:8000"
+    env_file:
+      - .env
+    environment:
+      SECRET_KEY: ${SECRET_KEY:-django-insecure-dev-key}
+      DEBUG: ${DEBUG:-True}
+      DB_NAME: ${DB_NAME:-scannerapp}
+      DB_USER: ${DB_USER:-scanneruser}
+      DB_PASSWORD: ${DB_PASSWORD:-scannerpass}
+      DB_HOST: db
+      DB_PORT: 3306
+    depends_on:
+      db:
+        condition: service_healthy
+
+  db:
+    image: mysql:8.0
+    container_name: scannerapp_db
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: ${DB_NAME:-scannerapp}
+      MYSQL_USER: ${DB_USER:-scanneruser}
+      MYSQL_PASSWORD: ${DB_PASSWORD:-scannerpass}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-rootpass}
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h localhost -uroot -p$$MYSQL_ROOT_PASSWORD"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  mysql_data:
